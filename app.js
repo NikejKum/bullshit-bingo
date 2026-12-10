@@ -1,5 +1,5 @@
-import { createBackend } from './backend.js';
-import { DEFAULT_WORDS } from './words.js';
+import { createBackend } from './backend.js?v=3';
+import { DEFAULT_WORDS } from './words.js?v=3';
 
 const SIZE = 4;
 const CELLS = SIZE * SIZE;
