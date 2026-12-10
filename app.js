@@ -1,5 +1,5 @@
-import { createBackend } from './backend.js?v=4';
-import { DEFAULT_WORDS } from './words.js?v=4';
+import { createBackend } from './backend.js?v=5';
+import { DEFAULT_WORDS } from './words.js?v=5';
 
 const SIZE = 4;
 const CELLS = SIZE * SIZE;
@@ -134,7 +134,11 @@ async function main() {
   wireStatic();
   const code = normCode(params.get('g'));
   const host = params.get('host');
-  if (!code) { show(host !== null ? 'view-hostcreate' : 'view-start'); return; }
+  if (!code) {
+    const del = normCode(params.get('deleted'));
+    if (del) { message('Game deleted', `Game ${del} and all its data have been deleted. You can create a new game any time.`); return; }
+    show(host !== null ? 'view-hostcreate' : 'view-start'); return;
+  }
   S.code = code;
   S.hostSecret = host || null;
   $('code-badge').textContent = code; $('code-badge').classList.remove('hidden');
@@ -148,19 +152,28 @@ async function main() {
   S.uid = S.be.uid;
   if (S.be.mode === 'demo') $('demo-banner').classList.remove('hidden');
   if (S.hostSecret) {
-    const ok = await enterAsHost(code, S.hostSecret);
-    if (!ok) { message('No access', 'The password does not match this game code, or the code is already taken.'); return; }
+    const res = await enterAsHost(code, S.hostSecret, params.get('new') === '1');
+    if (res === 'missing') {
+      message('Game does not exist', `There is no game ${code} (anymore) – maybe it was deleted. Use the button below to create a new, empty game with this code.`);
+      const btn = el('a', { class: 'btn', href: `?g=${encodeURIComponent(code)}&host=${encodeURIComponent(S.hostSecret)}&new=1`, text: `Create new game ${code}` });
+      $('message-text').after(btn);
+      return;
+    }
+    if (res !== 'ok') { message('No access', 'The password does not match this game code, or the code is already taken.'); return; }
+    if (params.get('new') === '1') { params.delete('new'); history.replaceState(null, '', '?' + params.toString()); }
   }
   subscribeAll();
   setInterval(tick, 500);
 }
 
-async function enterAsHost(code, secret) {
+async function enterAsHost(code, secret, allowCreate) {
   const be = S.be;
+  let meta = null;
+  try { meta = await be.get(`games/${code}/meta`); } catch { /* weiter */ }
+  if (!meta && !allowCreate) return 'missing';
   try { await be.set(`secrets/${code}`, secret); } catch { /* existiert schon */ }
-  try { await be.set(`games/${code}/hosts/${S.uid}`, secret); } catch { return false; }
+  try { await be.set(`games/${code}/hosts/${S.uid}`, secret); } catch { return 'denied'; }
   try {
-    const meta = await be.get(`games/${code}/meta`);
     if (!meta) {
       const words = {};
       DEFAULT_WORDS.forEach((t, i) => { words['w' + String(i).padStart(3, '0')] = { t }; });
@@ -169,8 +182,8 @@ async function enterAsHost(code, secret) {
         [`games/${code}/words`]: words,
       });
     }
-  } catch (e) { toast('Could not create the game: ' + errText(e)); return false; }
-  return true;
+  } catch (e) { toast('Could not create the game: ' + errText(e)); return 'denied'; }
+  return 'ok';
 }
 
 function subscribeAll() {
@@ -468,7 +481,7 @@ function wireStatic() {
     const c = normCode($('host-code').value); const pw = $('host-pw').value;
     if (c.length < 3) return toast('The game code needs at least 3 characters (letters and digits only).');
     if (pw.length < 4) return toast('The password needs at least 4 characters.');
-    location.search = `?g=${encodeURIComponent(c)}&host=${encodeURIComponent(pw)}`;
+    location.search = `?g=${encodeURIComponent(c)}&host=${encodeURIComponent(pw)}&new=1`;
   });
   $('form-join').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -562,7 +575,7 @@ function wireStatic() {
     if (!confirm(`Permanently delete game ${S.code} with all its data?`)) return;
     try {
       await S.be.update({ [`games/${S.code}`]: null, [`secrets/${S.code}`]: null });
-      location.href = location.pathname;
+      location.href = `${location.pathname}?deleted=${encodeURIComponent(S.code)}`;
     } catch (e) { toast('Delete failed: ' + errText(e)); }
   });
 }
