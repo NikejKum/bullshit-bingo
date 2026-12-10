@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,73 +8,73 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="top">
     <h1 id="title">Bullshit-Bingo</h1>
-    <span id="code-badge" class="code-badge hidden" aria-label="Spielcode"></span>
+    <span id="code-badge" class="code-badge hidden" aria-label="Game code"></span>
   </header>
   <div id="demo-banner" class="demo-banner hidden" role="note">
-    Demo-Modus: Die Daten bleiben nur in diesem Browser. Öffne mehrere Tabs, um als mehrere Spieler zu testen.
+    Demo mode: data stays in this browser only. Open several tabs to test as several players.
   </div>
 
   <main>
     <!-- Laden -->
     <section id="view-loading" data-view class="hidden">
-      <p class="lead">Verbinde …</p>
+      <p class="lead">Connecting …</p>
     </section>
 
     <!-- Fehler / kein Spiel -->
     <section id="view-message" data-view class="hidden">
       <div class="panel narrow">
-        <h2 id="message-title">Hinweis</h2>
+        <h2 id="message-title">Note</h2>
         <p id="message-text"></p>
-        <a class="btn secondary" href="./">Zur Startseite</a>
+        <a class="btn secondary" href="./">Back to start</a>
       </div>
     </section>
 
     <!-- Startseite: Code eingeben -->
     <section id="view-start" data-view class="hidden">
       <div class="panel narrow">
-        <h2>Mitspielen</h2>
-        <p>Gib den Spielcode ein, den du von der Spielleitung bekommen hast.</p>
+        <h2>Join a game</h2>
+        <p>Enter the game code you got from the host.</p>
         <form id="form-code" class="row">
-          <label class="sr-only" for="input-code">Spielcode</label>
-          <input id="input-code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="z. B. HOLZ26" required>
-          <button class="btn" type="submit">Weiter</button>
+          <label class="sr-only" for="input-code">Game code</label>
+          <input id="input-code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="e.g. HOLZ26" required>
+          <button class="btn" type="submit">Continue</button>
         </form>
       </div>
-      <p class="small center"><a href="?host">Neues Spiel als Spielleitung anlegen</a></p>
+      <p class="small center"><a href="?host">Create a new game as host</a></p>
     </section>
 
     <!-- Spielleitung: Spiel anlegen / öffnen -->
     <section id="view-hostcreate" data-view class="hidden">
       <div class="panel narrow">
-        <h2>Spielleitung</h2>
-        <p>Lege ein neues Spiel an oder öffne dein bestehendes. Den Spielcode bekommen die Mitspieler, das Passwort behältst du.</p>
+        <h2>Host</h2>
+        <p>Create a new game or open your existing one. Players get the game code; you keep the password.</p>
         <form id="form-host" class="stack">
-          <label>Spielcode (3–12 Zeichen, Buchstaben und Ziffern)
+          <label>Game code (3–12 characters, letters and digits)
             <input id="host-code" autocomplete="off" autocapitalize="characters" maxlength="12" minlength="3" required placeholder="HOLZ26">
           </label>
-          <label>Spielleiter-Passwort (mind. 4 Zeichen)
+          <label>Host password (at least 4 characters)
             <input id="host-pw" type="password" minlength="4" maxlength="64" required autocomplete="new-password">
           </label>
-          <button class="btn" type="submit">Spiel öffnen</button>
+          <button class="btn" type="submit">Open game</button>
         </form>
-        <p class="small">Tipp: Speichere den Link, der sich danach öffnet. Er enthält dein Passwort und bringt dich jederzeit zurück in den Spielleiter-Bereich.</p>
+        <p class="small">Tip: bookmark the link that opens next. It contains your password and always brings you back to the host panel.</p>
       </div>
     </section>
 
     <!-- Beitreten: Name -->
     <section id="view-join" data-view class="hidden">
       <div class="panel narrow">
-        <h2>Willkommen</h2>
-        <p>Wie sollen dich die anderen sehen? Danach bekommst du dein eigenes Board.</p>
+        <h2>Welcome</h2>
+        <p>What name should the others see? Then you get your own board.</p>
         <form id="form-join" class="row">
-          <label class="sr-only" for="input-name">Dein Name</label>
-          <input id="input-name" maxlength="30" required placeholder="Dein Name" autocomplete="nickname">
-          <button class="btn" type="submit">Mitspielen</button>
+          <label class="sr-only" for="input-name">Your name</label>
+          <input id="input-name" maxlength="30" required placeholder="Your name" autocomplete="nickname">
+          <button class="btn" type="submit">Join</button>
         </form>
       </div>
     </section>
@@ -86,42 +86,44 @@
           <p id="status-main" class="status-main"></p>
           <p id="status-sub" class="small"></p>
         </div>
-        <button id="btn-show-winner" class="btn secondary hidden" type="button">Sieger-Board ansehen</button>
+        <div class="row wrap">
+          <button id="btn-shuffle" class="btn hidden" type="button">⟳ Shuffle my board</button>
+          <button id="btn-show-winner" class="btn secondary hidden" type="button">Show winning board</button>
+        </div>
       </div>
 
       <div class="layout">
         <div>
-          <div id="board" class="board" role="group" aria-label="Dein Bingo-Board"></div>
+          <div id="board" class="board" role="group" aria-label="Your bingo board"></div>
           <p id="board-note" class="small hidden"></p>
           <div class="actions">
-            <button id="btn-shuffle" class="btn secondary hidden" type="button">Board neu mischen</button>
             <button id="btn-bingo" class="btn orange bingo-btn hidden" type="button">Bingo!</button>
           </div>
         </div>
 
         <aside>
           <div class="panel">
-            <h3>Wort vorschlagen</h3>
-            <p class="small">Vorschläge landen bei der Spielleitung und kommen nach Freigabe in die Wortliste. Bis zum Start kannst du dann neu mischen.</p>
+            <h3>Suggest a term</h3>
+            <p class="small">Suggestions go to the host and are added to the word list once approved. Before the start you can then shuffle your board again.</p>
             <form id="form-suggest" class="row">
-              <label class="sr-only" for="input-suggest">Neues Wort</label>
-              <input id="input-suggest" maxlength="40" minlength="2" required placeholder="Neues Wort">
-              <button class="btn" type="submit">Senden</button>
+              <label class="sr-only" for="input-suggest">New term</label>
+              <input id="input-suggest" maxlength="40" minlength="2" required placeholder="New term">
+              <button class="btn" type="submit">Send</button>
             </form>
             <ul id="my-suggestions" class="plain small"></ul>
           </div>
           <div class="panel">
-            <h3 id="players-title">Spielstand</h3>
-            <p class="small">Orange = abgehakt. Welche Begriffe dahinterstecken, sieht nur der jeweilige Spieler.</p>
+            <h3 id="players-title">Scoreboard</h3>
+            <p class="small">Orange = ticked. Only each player can see which terms are behind their fields.</p>
             <ul id="players" class="plain list progress"></ul>
           </div>
           <div class="panel">
-            <h3>So geht's</h3>
+            <h3>How it works</h3>
             <ul class="small tight">
-              <li>Bis zum Start kannst du dein Board beliebig oft neu mischen.</li>
-              <li>Mit dem Start wird es eingefroren. Ab dann hakst du ab, was im Meeting gesagt wird.</li>
-              <li id="rule-text">Bingo hat, wer eine volle Reihe, Spalte oder Diagonale hat.</li>
-              <li>Alle sehen live, wie viele Felder die anderen schon haben. Wer zuerst auf „Bingo!“ drückt, gewinnt, und alle sehen dann das Board des Siegers.</li>
+              <li>Until the start you can shuffle your board as often as you like (button at the top).</li>
+              <li>At the start your board is locked. From then on, tick what you hear in the meeting.</li>
+              <li id="rule-text">Bingo means a full row, column or diagonal.</li>
+              <li>Everyone sees live how many fields the others have. Whoever presses “Bingo!” first wins, and everyone then sees the winning board.</li>
             </ul>
           </div>
         </aside>
@@ -132,77 +134,78 @@
     <section id="view-host" data-view class="hidden">
       <div class="host-grid">
         <div class="panel">
-          <h2>Spielstand</h2>
+          <h2>Game status</h2>
           <p id="host-status" class="status-main"></p>
           <p id="host-status-sub" class="small"></p>
           <div class="stack">
-            <label>Startzeit
+            <label>Start time
               <input id="host-start" type="datetime-local">
             </label>
             <div class="row wrap">
-              <button id="btn-set-start" class="btn secondary" type="button">Startzeit setzen</button>
-              <button id="btn-clear-start" class="btn secondary" type="button">Startzeit entfernen</button>
+              <button id="btn-set-start" class="btn secondary" type="button">Set start time</button>
+              <button id="btn-clear-start" class="btn secondary" type="button">Remove start time</button>
             </div>
             <div class="row wrap">
-              <button id="btn-start-now" class="btn orange" type="button">Jetzt starten</button>
-              <button id="btn-reshuffle-all" class="btn secondary" type="button">Alle Boards neu mischen</button>
-              <button id="btn-new-round" class="btn" type="button">Neue Runde</button>
+              <button id="btn-start-now" class="btn orange" type="button">Start now</button>
+              <button id="btn-reshuffle-all" class="btn secondary" type="button">Reshuffle all boards</button>
+              <button id="btn-new-round" class="btn" type="button">New round</button>
             </div>
           </div>
         </div>
 
         <div class="panel">
-          <h2>Einladen</h2>
-          <p>Diesen Link an die Mitspieler schicken:</p>
+          <h2>Invite</h2>
+          <p>Send this link to the players:</p>
           <div class="row">
-            <input id="player-link" readonly aria-label="Link für Mitspieler">
-            <button id="btn-copy-link" class="btn" type="button">Kopieren</button>
+            <input id="player-link" readonly aria-label="Link for players">
+            <button id="btn-copy-link" class="btn" type="button">Copy</button>
           </div>
-          <p class="small">Spielcode: <strong id="host-code-show"></strong>. Wer nur die Startseite öffnet, kann ihn auch eintippen.</p>
-          <p class="small"><a id="link-play-self" target="_blank" rel="noopener">Selbst mitspielen (öffnet neuen Tab)</a></p>
+          <p class="small">Game code: <strong id="host-code-show"></strong>. Anyone who only opens the start page can type it in.</p>
+          <p class="small"><a id="link-play-self" target="_blank" rel="noopener">Play yourself (opens a new tab)</a></p>
         </div>
 
         <div class="panel">
-          <h2>Einstellungen</h2>
+          <h2>Settings</h2>
           <form id="form-settings" class="stack">
-            <label>Titel
+            <label>Title
               <input id="set-title" maxlength="60">
             </label>
-            <label>Wann ist Bingo?
+            <label>When is it Bingo?
               <select id="set-rule">
-                <option value="line">Volle Reihe, Spalte oder Diagonale</option>
-                <option value="full">Ganzes Board voll</option>
+                <option value="line">Full row, column or diagonal</option>
+                <option value="full">Whole board ticked</option>
               </select>
             </label>
-            <button class="btn" type="submit">Speichern</button>
+            <button class="btn" type="submit">Save</button>
           </form>
         </div>
 
         <div class="panel">
-          <h2 id="host-players-title">Spieler</h2>
+          <h2 id="host-players-title">Players</h2>
           <ul id="host-players" class="plain list progress"></ul>
         </div>
 
         <div class="panel span2">
-          <h2>Wortvorschläge der Mitspieler</h2>
+          <h2>Suggestions from players</h2>
           <ul id="host-suggestions" class="plain list"></ul>
-          <button id="btn-approve-all" class="btn secondary hidden" type="button">Alle übernehmen</button>
+          <button id="btn-approve-all" class="btn secondary hidden" type="button">Accept all</button>
         </div>
 
         <div class="panel span2">
-          <h2>Wortliste</h2>
-          <p class="small">Ein Begriff pro Zeile, max. 40 Zeichen. <span id="word-count"></span></p>
+          <h2>Word list</h2>
+          <p class="small">One term per line, max. 40 characters. <span id="word-count"></span></p>
           <textarea id="words-text" rows="14" spellcheck="false"></textarea>
           <div class="row wrap">
-            <button id="btn-save-words" class="btn" type="button">Wortliste speichern</button>
-            <button id="btn-add-defaults" class="btn secondary" type="button">Standardbegriffe ergänzen</button>
+            <button id="btn-save-words" class="btn" type="button">Save word list</button>
+            <button id="btn-add-defaults" class="btn secondary" type="button">Add default terms</button>
+            <button id="btn-replace-defaults" class="btn secondary" type="button">Replace with default list</button>
           </div>
         </div>
 
         <div class="panel span2">
-          <h2>Spiel löschen</h2>
-          <p class="small">Entfernt das Spiel mit allen Namen, Boards und Wörtern endgültig aus der Datenbank.</p>
-          <button id="btn-delete-game" class="btn secondary" type="button">Spiel endgültig löschen</button>
+          <h2>Delete game</h2>
+          <p class="small">Permanently removes the game with all names, boards and terms from the database.</p>
+          <button id="btn-delete-game" class="btn secondary" type="button">Delete game permanently</button>
         </div>
       </div>
     </section>
@@ -216,13 +219,13 @@
       <p id="winner-time" class="small"></p>
       <div id="winner-board" class="board"></div>
       <div class="actions">
-        <button id="btn-close-winner" class="btn" type="button">Schließen</button>
+        <button id="btn-close-winner" class="btn" type="button">Close</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

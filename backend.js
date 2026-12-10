@@ -2,7 +2,7 @@
 // Beide bieten dieselbe kleine Schnittstelle:
 //   uid, mode, now(), sub(path, cb, onErr) -> unsubscribe, get(path), set(path, value),
 //   update({ 'a/b': v, ... }), newKey(path), transaction(path, fn) -> committed (bool)
-import { firebaseConfig } from './firebase-config.js?v=3';
+import { firebaseConfig } from './firebase-config.js?v=4';
 
 const FB_VERSION = '10.12.2';
 

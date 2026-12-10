@@ -1,19 +1,19 @@
-// Startliste – die Spielleitung kann sie im Spielleiter-Bereich jederzeit ändern.
+// Default list – the host can change it any time in the host panel.
 export const DEFAULT_WORDS = [
-  // Vorgaben
+  // Given terms
   'Strategic review', 'BU South', 'Customer driven', 'Market fit', 'Building Solutions',
   'Central European sawmills', 'Improve profitability', 'Structural changes', 'Turnaround program',
-  // Strategie-Rad
+  // Strategy wheel
   'Achieving together', 'Ambition', 'Agility', 'Analytics', 'Accountability',
   'Lead in customer value', 'Grow business', 'Expand margin', 'Generate cash', 'Sustainably',
   'Renewable packaging', 'Wood products', 'Biomaterials',
-  // Corporate-Klassiker
+  // Corporate classics
   'Synergies', 'Low hanging fruits', 'Quick win', 'Deep dive', 'Mindset',
   'Roadmap', 'Stakeholder', 'Alignment', 'KPI', 'Big picture',
   'Lessons learned', 'Game changer', 'Pain point', 'Value proposition', 'Best practice',
   'Next steps', 'Headwinds', 'Cost savings', 'Footprint', 'Transformation',
-  'Abholen', 'Mitnehmen', 'Zeitnah', 'Herausforderung', 'Spannend',
-  // Meeting-Klassiker
-  'Seht ihr meinen Bildschirm?', 'Du bist auf stumm', 'Lass uns das offline klären',
-  'Können wir das parken?', 'Wir sind schon über der Zeit',
+  'Circle back', 'Bandwidth', 'ASAP', 'Challenge', 'Exciting times',
+  // Meeting classics
+  'Can you see my screen?', "You're on mute", "Let's take this offline",
+  "Let's park that", "We're running over time",
 ];
