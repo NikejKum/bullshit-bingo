@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bullshit-Bingo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="title">Bullshit-Bingo</h1>
+    <span id="code-badge" class="code-badge hidden" aria-label="Spielcode"></span>
+  </header>
+  <div id="demo-banner" class="demo-banner hidden" role="note">
+    Demo-Modus: Die Daten bleiben nur in diesem Browser. Öffne mehrere Tabs, um als mehrere Spieler zu testen.
+  </div>
+
+  <main>
+    <!-- Laden -->
+    <section id="view-loading" data-view class="hidden">
+      <p class="lead">Verbinde …</p>
+    </section>
+
+    <!-- Fehler / kein Spiel -->
+    <section id="view-message" data-view class="hidden">
+      <div class="panel narrow">
+        <h2 id="message-title">Hinweis</h2>
+        <p id="message-text"></p>
+        <a class="btn secondary" href="./">Zur Startseite</a>
+      </div>
+    </section>
+
+    <!-- Startseite: Code eingeben -->
+    <section id="view-start" data-view class="hidden">
+      <div class="panel narrow">
+        <h2>Mitspielen</h2>
+        <p>Gib den Spielcode ein, den du von der Spielleitung bekommen hast.</p>
+        <form id="form-code" class="row">
+          <label class="sr-only" for="input-code">Spielcode</label>
+          <input id="input-code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="z. B. HOLZ26" required>
+          <button class="btn" type="submit">Weiter</button>
+        </form>
+      </div>
+      <p class="small center"><a href="?host">Neues Spiel als Spielleitung anlegen</a></p>
+    </section>
+
+    <!-- Spielleitung: Spiel anlegen / öffnen -->
+    <section id="view-hostcreate" data-view class="hidden">
+      <div class="panel narrow">
+        <h2>Spielleitung</h2>
+        <p>Lege ein neues Spiel an oder öffne dein bestehendes. Den Spielcode bekommen die Mitspieler, das Passwort behältst du.</p>
+        <form id="form-host" class="stack">
+          <label>Spielcode (3–12 Zeichen, Buchstaben und Ziffern)
+            <input id="host-code" autocomplete="off" autocapitalize="characters" maxlength="12" minlength="3" required placeholder="HOLZ26">
+          </label>
+          <label>Spielleiter-Passwort (mind. 4 Zeichen)
+            <input id="host-pw" type="password" minlength="4" maxlength="64" required autocomplete="new-password">
+          </label>
+          <button class="btn" type="submit">Spiel öffnen</button>
+        </form>
+        <p class="small">Tipp: Speichere den Link, der sich danach öffnet. Er enthält dein Passwort und bringt dich jederzeit zurück in den Spielleiter-Bereich.</p>
+      </div>
+    </section>
+
+    <!-- Beitreten: Name -->
+    <section id="view-join" data-view class="hidden">
+      <div class="panel narrow">
+        <h2>Willkommen</h2>
+        <p>Wie sollen dich die anderen sehen? Danach bekommst du dein eigenes Board.</p>
+        <form id="form-join" class="row">
+          <label class="sr-only" for="input-name">Dein Name</label>
+          <input id="input-name" maxlength="30" required placeholder="Dein Name" autocomplete="nickname">
+          <button class="btn" type="submit">Mitspielen</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Spiel -->
+    <section id="view-game" data-view class="hidden">
+      <div class="status-bar" aria-live="polite">
+        <div>
+          <p id="status-main" class="status-main"></p>
+          <p id="status-sub" class="small"></p>
+        </div>
+        <button id="btn-show-winner" class="btn secondary hidden" type="button">Sieger-Board ansehen</button>
+      </div>
+
+      <div class="layout">
+        <div>
+          <div id="board" class="board" role="group" aria-label="Dein Bingo-Board"></div>
+          <p id="board-note" class="small hidden"></p>
+          <div class="actions">
+            <button id="btn-shuffle" class="btn secondary hidden" type="button">Board neu mischen</button>
+            <button id="btn-bingo" class="btn orange bingo-btn hidden" type="button">Bingo!</button>
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel">
+            <h3>Wort vorschlagen</h3>
+            <p class="small">Vorschläge landen bei der Spielleitung und kommen nach Freigabe in die Wortliste. Bis zum Start kannst du dann neu mischen.</p>
+            <form id="form-suggest" class="row">
+              <label class="sr-only" for="input-suggest">Neues Wort</label>
+              <input id="input-suggest" maxlength="40" minlength="2" required placeholder="Neues Wort">
+              <button class="btn" type="submit">Senden</button>
+            </form>
+            <ul id="my-suggestions" class="plain small"></ul>
+          </div>
+          <div class="panel">
+            <h3 id="players-title">Mitspieler</h3>
+            <ul id="players" class="chips"></ul>
+          </div>
+          <div class="panel">
+            <h3>So geht's</h3>
+            <ul class="small tight">
+              <li>Bis zum Start kannst du dein Board beliebig oft neu mischen.</li>
+              <li>Mit dem Start wird es eingefroren. Ab dann hakst du ab, was im Meeting gesagt wird.</li>
+              <li id="rule-text">Bingo hat, wer eine volle Reihe, Spalte oder Diagonale hat.</li>
+              <li>Wer zuerst auf „Bingo!“ drückt, gewinnt. Alle sehen dann das Board des Siegers.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Spielleiter-Bereich -->
+    <section id="view-host" data-view class="hidden">
+      <div class="host-grid">
+        <div class="panel">
+          <h2>Spielstand</h2>
+          <p id="host-status" class="status-main"></p>
+          <p id="host-status-sub" class="small"></p>
+          <div class="stack">
+            <label>Startzeit
+              <input id="host-start" type="datetime-local">
+            </label>
+            <div class="row wrap">
+              <button id="btn-set-start" class="btn secondary" type="button">Startzeit setzen</button>
+              <button id="btn-clear-start" class="btn secondary" type="button">Startzeit entfernen</button>
+            </div>
+            <div class="row wrap">
+              <button id="btn-start-now" class="btn orange" type="button">Jetzt starten</button>
+              <button id="btn-reshuffle-all" class="btn secondary" type="button">Alle Boards neu mischen</button>
+              <button id="btn-new-round" class="btn" type="button">Neue Runde</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Einladen</h2>
+          <p>Diesen Link an die Mitspieler schicken:</p>
+          <div class="row">
+            <input id="player-link" readonly aria-label="Link für Mitspieler">
+            <button id="btn-copy-link" class="btn" type="button">Kopieren</button>
+          </div>
+          <p class="small">Spielcode: <strong id="host-code-show"></strong>. Wer nur die Startseite öffnet, kann ihn auch eintippen.</p>
+          <p class="small"><a id="link-play-self" target="_blank" rel="noopener">Selbst mitspielen (öffnet neuen Tab)</a></p>
+        </div>
+
+        <div class="panel">
+          <h2>Einstellungen</h2>
+          <form id="form-settings" class="stack">
+            <label>Titel
+              <input id="set-title" maxlength="60">
+            </label>
+            <label>Wann ist Bingo?
+              <select id="set-rule">
+                <option value="line">Volle Reihe, Spalte oder Diagonale</option>
+                <option value="full">Ganzes Board voll</option>
+              </select>
+            </label>
+            <label class="check"><input id="set-free" type="checkbox"> Freifeld in der Mitte</label>
+            <button class="btn" type="submit">Speichern</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2 id="host-players-title">Spieler</h2>
+          <ul id="host-players" class="plain list"></ul>
+        </div>
+
+        <div class="panel span2">
+          <h2>Wortvorschläge der Mitspieler</h2>
+          <ul id="host-suggestions" class="plain list"></ul>
+          <button id="btn-approve-all" class="btn secondary hidden" type="button">Alle übernehmen</button>
+        </div>
+
+        <div class="panel span2">
+          <h2>Wortliste</h2>
+          <p class="small">Ein Begriff pro Zeile, max. 40 Zeichen. <span id="word-count"></span></p>
+          <textarea id="words-text" rows="14" spellcheck="false"></textarea>
+          <div class="row wrap">
+            <button id="btn-save-words" class="btn" type="button">Wortliste speichern</button>
+            <button id="btn-add-defaults" class="btn secondary" type="button">Standardbegriffe ergänzen</button>
+          </div>
+        </div>
+
+        <div class="panel span2">
+          <h2>Spiel löschen</h2>
+          <p class="small">Entfernt das Spiel mit allen Namen, Boards und Wörtern endgültig aus der Datenbank.</p>
+          <button id="btn-delete-game" class="btn secondary" type="button">Spiel endgültig löschen</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sieger -->
+  <div id="winner-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winner-name">
+    <div class="card">
+      <p class="kicker">Bingo!</p>
+      <h2 id="winner-name"></h2>
+      <p id="winner-time" class="small"></p>
+      <div id="winner-board" class="board"></div>
+      <div class="actions">
+        <button id="btn-close-winner" class="btn" type="button">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
