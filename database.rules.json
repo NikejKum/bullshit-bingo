@@ -9,17 +9,18 @@
     "games": {
       "$code": {
         ".write": "auth != null && root.child('games/' + $code + '/hosts/' + auth.uid).exists()",
-
         "hosts": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('secrets/' + $code).val()"
           }
         },
-
-        "meta": { ".read": "auth != null" },
-        "words": { ".read": "auth != null" },
-
+        "meta": {
+          ".read": "auth != null"
+        },
+        "words": {
+          ".read": "auth != null"
+        },
         "suggestions": {
           ".read": "auth != null",
           "$sid": {
@@ -27,7 +28,6 @@
             ".validate": "newData.hasChildren(['t', 'by']) && newData.child('t').isString() && newData.child('t').val().length >= 2 && newData.child('t').val().length <= 40"
           }
         },
-
         "roster": {
           ".read": "auth != null",
           "$uid": {
@@ -35,20 +35,24 @@
             ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 30"
           }
         },
-
         "boards": {
           ".read": "auth != null && root.child('games/' + $code + '/hosts/' + auth.uid).exists()",
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             "cells": {
               ".write": "auth != null && auth.uid === $uid && (!data.exists() || !(root.child('games/' + $code + '/meta/status').val() === 'running' || (root.child('games/' + $code + '/meta/startAt').isNumber() && root.child('games/' + $code + '/meta/startAt').val() <= now)))"
-            },
-            "marks": {
-              ".write": "auth != null && auth.uid === $uid && !root.child('games/' + $code + '/winner').exists() && (root.child('games/' + $code + '/meta/status').val() === 'running' || (root.child('games/' + $code + '/meta/startAt').isNumber() && root.child('games/' + $code + '/meta/startAt').val() <= now))"
             }
           }
         },
-
+        "progress": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !root.child('games/' + $code + '/winner').exists() && (root.child('games/' + $code + '/meta/status').val() === 'running' || (root.child('games/' + $code + '/meta/startAt').isNumber() && root.child('games/' + $code + '/meta/startAt').val() <= now))",
+            "$m": {
+              ".validate": "$m.matches(/^m([0-9]|1[0-5])$/) && newData.val() === true"
+            }
+          }
+        },
         "winner": {
           ".read": "auth != null",
           ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && (root.child('games/' + $code + '/meta/status').val() === 'running' || (root.child('games/' + $code + '/meta/startAt').isNumber() && root.child('games/' + $code + '/meta/startAt').val() <= now))"

@@ -111,8 +111,9 @@
             <ul id="my-suggestions" class="plain small"></ul>
           </div>
           <div class="panel">
-            <h3 id="players-title">Mitspieler</h3>
-            <ul id="players" class="chips"></ul>
+            <h3 id="players-title">Spielstand</h3>
+            <p class="small">Orange = abgehakt. Welche Begriffe dahinterstecken, sieht nur der jeweilige Spieler.</p>
+            <ul id="players" class="plain list progress"></ul>
           </div>
           <div class="panel">
             <h3>So geht's</h3>
@@ -120,7 +121,7 @@
               <li>Bis zum Start kannst du dein Board beliebig oft neu mischen.</li>
               <li>Mit dem Start wird es eingefroren. Ab dann hakst du ab, was im Meeting gesagt wird.</li>
               <li id="rule-text">Bingo hat, wer eine volle Reihe, Spalte oder Diagonale hat.</li>
-              <li>Wer zuerst auf „Bingo!“ drückt, gewinnt. Alle sehen dann das Board des Siegers.</li>
+              <li>Alle sehen live, wie viele Felder die anderen schon haben. Wer zuerst auf „Bingo!“ drückt, gewinnt, und alle sehen dann das Board des Siegers.</li>
             </ul>
           </div>
         </aside>
@@ -173,14 +174,13 @@
                 <option value="full">Ganzes Board voll</option>
               </select>
             </label>
-            <label class="check"><input id="set-free" type="checkbox"> Freifeld in der Mitte</label>
             <button class="btn" type="submit">Speichern</button>
           </form>
         </div>
 
         <div class="panel">
           <h2 id="host-players-title">Spieler</h2>
-          <ul id="host-players" class="plain list"></ul>
+          <ul id="host-players" class="plain list progress"></ul>
         </div>
 
         <div class="panel span2">

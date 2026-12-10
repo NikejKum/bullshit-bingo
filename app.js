@@ -1,14 +1,15 @@
 import { createBackend } from './backend.js';
 import { DEFAULT_WORDS } from './words.js';
 
-const FREE = '__FREI__';
-const FREE_IDX = 12;
+const SIZE = 4;
+const CELLS = SIZE * SIZE;
 const MAX_WORD = 40;
 const LINES = (() => {
+  const idx = [...Array(SIZE).keys()];
   const L = [];
-  for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
-  for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
-  L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  for (const r of idx) L.push(idx.map((c) => r * SIZE + c));
+  for (const c of idx) L.push(idx.map((r) => r * SIZE + c));
+  L.push(idx.map((i) => i * SIZE + i), idx.map((i) => i * SIZE + (SIZE - 1 - i)));
   return L;
 })();
 
@@ -17,7 +18,7 @@ const params = new URLSearchParams(location.search);
 
 const S = {
   be: null, uid: null, code: null, hostSecret: null,
-  meta: undefined, words: undefined, roster: undefined, suggestions: {}, board: undefined, boards: {}, winner: undefined,
+  meta: undefined, words: undefined, roster: undefined, suggestions: {}, board: undefined, boards: {}, progress: {}, winner: undefined,
   generating: false, closedWinner: null, lastPhase: null, lastWinnerKey: null,
 };
 const G = () => `games/${S.code}`;
@@ -65,19 +66,17 @@ const errText = (e) => (String(e?.message || e).includes('PERMISSION_DENIED') ? 
 
 // ---------- Spiellogik ----------
 const wordsArr = () => Object.values(S.words || {}).map((w) => w && w.t).filter(Boolean);
-const useFree = () => S.meta?.free !== false;
-const needed = () => (useFree() ? 24 : 25);
+const needed = () => CELLS;
 const rule = () => S.meta?.rule || 'line';
 function marksSet(m) {
   const s = new Set();
   if (m) for (const k of Object.keys(m)) if (m[k]) s.add(Number(k.slice(1)));
   return s;
 }
-const isOn = (cells, set, i) => cells[i] === FREE || set.has(i);
-function findBingo(cells, set, r) {
-  if (!Array.isArray(cells) || cells.length !== 25) return null;
-  if (r === 'full') return cells.every((_, i) => isOn(cells, set, i)) ? cells.map((_, i) => i) : null;
-  return LINES.find((L) => L.every((i) => isOn(cells, set, i))) || null;
+const myMarks = () => S.progress?.[S.uid] || null;
+function findBingo(set, r) {
+  if (r === 'full') return set.size >= CELLS ? [...Array(CELLS).keys()] : null;
+  return LINES.find((L) => L.every((i) => set.has(i))) || null;
 }
 function phase() {
   const m = S.meta;
@@ -91,25 +90,22 @@ function makeCells() {
   const seen = new Set(); const pool = [];
   for (const w of wordsArr()) { const k = w.toLowerCase(); if (!seen.has(k)) { seen.add(k); pool.push(w); } }
   if (pool.length < needed()) return null;
-  const picked = shuffle(pool).slice(0, needed());
-  if (useFree()) picked.splice(FREE_IDX, 0, FREE);
-  return picked;
+  return shuffle(pool).slice(0, needed());
 }
 
 function renderBoard(container, cells, set, { interactive = false, highlight = null, onToggle = null } = {}) {
   container.replaceChildren();
   const hl = new Set(highlight || []);
   cells.forEach((t, i) => {
-    const free = t === FREE;
-    const on = isOn(cells, set, i);
+    const on = set.has(i);
     const b = el('button', {
       type: 'button',
-      class: 'cell' + (free ? ' free' : on ? ' on' : '') + (hl.has(i) ? ' win' : ''),
-      'aria-pressed': free ? null : String(on),
-      text: free ? 'FREI' : t,
+      class: 'cell' + (on ? ' on' : '') + (hl.has(i) ? ' win' : ''),
+      'aria-pressed': String(on),
+      text: t,
     });
-    b.disabled = !interactive || free;
-    if (interactive && !free && onToggle) b.addEventListener('click', () => onToggle(i));
+    b.disabled = !interactive;
+    if (interactive && onToggle) b.addEventListener('click', () => onToggle(i));
     container.append(b);
   });
   requestAnimationFrame(() => fitCells(container));
@@ -118,11 +114,13 @@ function renderBoard(container, cells, set, { interactive = false, highlight = n
 // Lange Begriffe auf kleinen Bildschirmen verkleinern, bis sie in ihr Feld passen
 function fitCells(container) {
   for (const c of container.querySelectorAll('.cell')) {
-    c.style.fontSize = '';
+    c.style.fontSize = ''; c.classList.remove('hy');
+    const over = () => c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
     let size = parseFloat(getComputedStyle(c).fontSize);
-    while ((c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && size > 7) {
-      size -= 0.5; c.style.fontSize = size + 'px';
-    }
+    // erst verkleinern; unter 10 px lieber ein langes Wort trennen
+    while (over() && size > 10) { size -= 0.5; c.style.fontSize = size + 'px'; }
+    if (over()) { c.classList.add('hy'); c.style.fontSize = ''; size = parseFloat(getComputedStyle(c).fontSize); }
+    while (over() && size > 7) { size -= 0.5; c.style.fontSize = size + 'px'; }
   }
 }
 let resizeTimer;
@@ -167,7 +165,7 @@ async function enterAsHost(code, secret) {
       const words = {};
       DEFAULT_WORDS.forEach((t, i) => { words['w' + String(i).padStart(3, '0')] = { t }; });
       await be.update({
-        [`games/${code}/meta`]: { title: 'Bullshit-Bingo', status: 'lobby', rule: 'line', free: true, createdAt: be.now() },
+        [`games/${code}/meta`]: { title: 'Bullshit-Bingo', status: 'lobby', rule: 'line', createdAt: be.now() },
         [`games/${code}/words`]: words,
       });
     }
@@ -182,6 +180,7 @@ function subscribeAll() {
   sub(`${G()}/roster`, (v) => { S.roster = v || {}; update(); });
   sub(`${G()}/suggestions`, (v) => { S.suggestions = v || {}; update(); });
   sub(`${G()}/winner`, (v) => { S.winner = v; update(); });
+  sub(`${G()}/progress`, (v) => { S.progress = v || {}; update(); });
   if (S.hostSecret) sub(`${G()}/boards`, (v) => { S.boards = v || {}; update(); });
   else sub(`${G()}/boards/${S.uid}`, (v) => { S.board = v; update(); });
 }
@@ -218,7 +217,7 @@ function update() {
 
 // ---------- Spieler ----------
 async function ensureBoard() {
-  if (S.generating || S.board?.cells || phase() === 'ended') return;
+  if (S.generating || (Array.isArray(S.board?.cells) && S.board.cells.length === CELLS) || phase() === 'ended') return;
   const cells = makeCells();
   if (!cells) return;
   S.generating = true;
@@ -258,9 +257,9 @@ function renderGame() {
   const cells = S.board?.cells;
   const note = $('board-note');
   const boardEl = $('board');
-  if (Array.isArray(cells)) {
-    const set = marksSet(S.board.marks);
-    const line = findBingo(cells, set, rule());
+  if (Array.isArray(cells) && cells.length === CELLS) {
+    const set = marksSet(myMarks());
+    const line = findBingo(set, rule());
     renderBoard(boardEl, cells, set, { interactive: ph === 'running', highlight: line, onToggle: toggleMark });
     boardEl.classList.toggle('frozen-preview', ph === 'lobby');
     note.classList.add('hidden');
@@ -277,10 +276,9 @@ function renderGame() {
   $('btn-shuffle').classList.toggle('hidden', ph !== 'lobby' || !Array.isArray(cells));
   $('btn-show-winner').classList.toggle('hidden', !(S.winner && S.closedWinner === winnerKey()));
 
-  // Mitspieler
-  const names = Object.entries(S.roster || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-  $('players-title').textContent = `Mitspieler (${names.length})`;
-  $('players').replaceChildren(...names.map(([id, p]) => el('li', { class: id === S.uid ? 'me' : '', text: p.name + (id === S.uid ? ' (du)' : '') })));
+  // Spielstand aller Mitspieler
+  $('players-title').textContent = `Spielstand (${Object.keys(S.roster || {}).length})`;
+  $('players').replaceChildren(...progressItems(false));
 
   // eigene Vorschläge
   const mine = Object.values(S.suggestions || {}).filter((s) => s.by === S.uid);
@@ -290,23 +288,48 @@ function renderGame() {
 async function toggleMark(i) {
   if (phase() !== 'running') return;
   const key = 'm' + i;
-  const on = !!S.board?.marks?.[key];
-  try { await S.be.set(`${G()}/boards/${S.uid}/marks/${key}`, on ? null : true); }
+  const on = !!myMarks()?.[key];
+  try { await S.be.set(`${G()}/progress/${S.uid}/${key}`, on ? null : true); }
   catch (e) { toast('Konnte nicht speichern: ' + errText(e)); }
 }
 
 async function claimBingo() {
-  const cells = S.board?.cells; const set = marksSet(S.board?.marks);
-  const line = findBingo(cells, set, rule());
+  const cells = S.board?.cells; const set = marksSet(myMarks());
+  const line = findBingo(set, rule());
   if (!line || phase() !== 'running') return;
   $('btn-bingo').disabled = true;
-  const entry = { uid: S.uid, name: S.roster[S.uid]?.name || 'Unbekannt', at: S.be.now(), cells, marks: S.board.marks || {}, line };
+  const entry = { uid: S.uid, name: S.roster[S.uid]?.name || 'Unbekannt', at: S.be.now(), cells, marks: myMarks() || {}, line };
   try {
     const ok = await S.be.transaction(`${G()}/winner`, (cur) => (cur ? undefined : entry));
     if (!ok) toast('Knapp! Jemand war schneller.');
   } catch (e) {
     toast('Bingo konnte nicht gemeldet werden: ' + errText(e));
   } finally { $('btn-bingo').disabled = false; }
+}
+
+// Mini-Boards: wer hat wie viele Felder? (nur Positionen, keine Begriffe)
+function progressItems(forHost) {
+  const rows = Object.entries(S.roster || {}).map(([id, p]) => {
+    const set = marksSet(S.progress?.[id]);
+    return { id, p, set, n: set.size, line: !!findBingo(set, rule()) };
+  });
+  rows.sort((a, b) => b.n - a.n || (a.p.at || 0) - (b.p.at || 0));
+  if (!rows.length) return [el('li', { class: 'empty', text: 'Noch niemand da.' })];
+  const best = rows[0].n;
+  return rows.map(({ id, p, set, n, line }) => {
+    const mini = el('span', { class: 'mini', 'aria-hidden': 'true' });
+    for (let i = 0; i < CELLS; i++) mini.append(el('span', { class: set.has(i) ? 'on' : '' }));
+    const isMe = id === S.uid && !forHost;
+    let tag = '';
+    if (line) tag = 'Bingo-Linie!';
+    else if (n > 0 && n === best) tag = 'Führt';
+    const info = el('span', { class: 'who' },
+      el('span', { class: 'pname', text: p.name + (isMe ? ' (du)' : '') }),
+      el('span', { class: 'meta', text: `${n}/${CELLS}` + (tag ? ` · ${tag}` : '') + (forHost && !S.boards?.[id]?.cells ? ' · noch kein Board' : '') }));
+    const li = el('li', { class: 'prog' + (isMe ? ' me' : ''), 'aria-label': `${p.name}: ${n} von ${CELLS} Feldern${tag ? ', ' + tag : ''}` }, mini, info);
+    if (forHost) li.append(el('span', { class: 'btns' }, el('button', { class: 'btn secondary', type: 'button', text: 'Entfernen', onclick: () => removePlayer(id, p.name) })));
+    return li;
+  });
 }
 
 // ---------- Sieger ----------
@@ -363,17 +386,11 @@ function renderHost() {
   if (!dirty.settings) {
     $('set-title').value = S.meta.title || '';
     $('set-rule').value = rule();
-    $('set-free').checked = useFree();
   }
-  $('set-free').disabled = ph !== 'lobby';
 
   // Spieler
-  const players = Object.entries(S.roster || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-  $('host-players-title').textContent = `Spieler (${players.length})`;
-  $('host-players').replaceChildren(...(players.length ? players.map(([id, p]) => el('li', {},
-    el('span', {}, el('span', { text: p.name }), el('span', { class: 'meta', text: S.boards?.[id]?.cells ? '  · Board bereit' : '  · noch kein Board' })),
-    el('span', { class: 'btns' }, el('button', { class: 'btn secondary', type: 'button', text: 'Entfernen', onclick: () => removePlayer(id, p.name) })),
-  )) : [el('li', { text: 'Noch niemand da.' })]));
+  $('host-players-title').textContent = `Spieler (${Object.keys(S.roster || {}).length})`;
+  $('host-players').replaceChildren(...progressItems(true));
 
   // Vorschläge
   const sugg = Object.entries(S.suggestions || {});
@@ -435,7 +452,7 @@ const rejectSugg = (sid) => hostUpdate({ [`${G()}/suggestions/${sid}`]: null });
 
 async function removePlayer(id, name) {
   if (!confirm(`${name} aus dem Spiel entfernen?`)) return;
-  await hostUpdate({ [`${G()}/roster/${id}`]: null, [`${G()}/boards/${id}`]: null }, `${name} entfernt.`);
+  await hostUpdate({ [`${G()}/roster/${id}`]: null, [`${G()}/boards/${id}`]: null, [`${G()}/progress/${id}`]: null }, `${name} entfernt.`);
 }
 
 // ---------- Ereignisse ----------
@@ -502,14 +519,14 @@ function wireStatic() {
   });
   $('btn-reshuffle-all').addEventListener('click', () => {
     if (!confirm('Alle Boards neu mischen?')) return;
-    hostUpdate({ [`${G()}/boards`]: null }, 'Alle Boards werden neu gemischt.');
+    hostUpdate({ [`${G()}/boards`]: null, [`${G()}/progress`]: null }, 'Alle Boards werden neu gemischt.');
   });
   $('btn-new-round').addEventListener('click', () => {
     if (!confirm('Neue Runde starten? Sieger, Boards und Startzeit werden zurückgesetzt. Die Spieler bleiben angemeldet.')) return;
     S.closedWinner = null; dirty.start = false;
     hostUpdate({
       [`${G()}/meta/status`]: 'lobby', [`${G()}/meta/startAt`]: null,
-      [`${G()}/boards`]: null, [`${G()}/winner`]: null,
+      [`${G()}/boards`]: null, [`${G()}/progress`]: null, [`${G()}/winner`]: null,
     }, 'Neue Runde: Lobby ist offen.');
   });
   $('btn-copy-link').addEventListener('click', async () => {
@@ -517,15 +534,13 @@ function wireStatic() {
     try { await navigator.clipboard.writeText(v); toast('Link kopiert.'); }
     catch { $('player-link').select(); toast('Bitte mit Strg+C kopieren.'); }
   });
-  for (const id of ['set-title', 'set-rule', 'set-free']) $(id).addEventListener('input', () => { dirty.settings = true; });
+  for (const id of ['set-title', 'set-rule']) $(id).addEventListener('input', () => { dirty.settings = true; });
   $('form-settings').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const free = $('set-free').checked;
     const obj = {
       [`${G()}/meta/title`]: $('set-title').value.trim().slice(0, 60) || 'Bullshit-Bingo',
       [`${G()}/meta/rule`]: $('set-rule').value === 'full' ? 'full' : 'line',
     };
-    if (phase() === 'lobby' && free !== useFree()) { obj[`${G()}/meta/free`] = free; obj[`${G()}/boards`] = null; }
     if (await hostUpdate(obj, 'Einstellungen gespeichert.')) dirty.settings = false;
   });
   $('words-text').addEventListener('input', () => { dirty.words = true; updateWordCount(); });

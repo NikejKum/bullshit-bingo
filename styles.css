@@ -77,7 +77,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--se-black);
 }
 .bingo-btn { font-size: 1.6rem; font-weight: 700; padding: 12px 36px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.05); } }
-@media (max-width: 480px) { .board { gap: 4px; } .cell { padding: 2px; border-width: 1.5px; } }
+@media (max-width: 480px) { .board { gap: 5px; } .cell { padding: 3px; } }
 @media (prefers-reduced-motion: reduce) { .bingo-btn { animation: none; } }
 
 /* Status */
@@ -93,23 +93,22 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--se-black);
 @media (max-width: 880px) { .host-grid { grid-template-columns: 1fr; } .host-grid .span2 { grid-column: auto; } }
 
 /* Board */
-.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 660px; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 600px; }
 .cell {
   aspect-ratio: 1 / 1; min-width: 0;
   border: 2px solid var(--se-black); border-radius: 0;
   background: var(--se-white); color: var(--se-black);
   font: inherit; font-weight: 600; letter-spacing: -0.01em;
-  font-size: clamp(.6rem, 2.9vw, .95rem); line-height: 1.12;
+  font-size: clamp(.72rem, 3.6vw, 1.1rem); line-height: 1.15;
   padding: 4px; display: flex; align-items: center; justify-content: center; text-align: center;
-  hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; overflow: hidden;
+  hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden;
   cursor: pointer; transition: background-color .12s;
 }
 .cell:disabled { cursor: default; }
+.cell.hy { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .board.frozen-preview .cell { border-style: dashed; }
 .cell.on { background: var(--se-orange); }
-.cell.free { background: var(--se-black); color: var(--se-white); font-weight: 700; }
 .cell.win { box-shadow: inset 0 0 0 5px var(--se-black); font-weight: 700; }
-.cell.free.win { box-shadow: inset 0 0 0 5px var(--se-orange); }
 
 /* Listen */
 ul.plain { list-style: none; padding: 0; margin: 8px 0; }
@@ -131,3 +130,13 @@ ul.list .btn { padding: 4px 10px; font-size: .85rem; }
 .overlay h2 { font-size: clamp(1.5rem, 5vw, 2.2rem); margin: 4px 0; }
 
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--se-black); color: var(--se-white); padding: 10px 18px; z-index: 30; max-width: 90vw; }
+
+/* Spielstand mit Mini-Boards */
+ul.progress li.prog { justify-content: flex-start; gap: 12px; }
+ul.progress li.prog .btns { margin-left: auto; }
+ul.progress li.me .pname { font-weight: 700; }
+.who { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.pname { overflow-wrap: anywhere; }
+.mini { display: grid; grid-template-columns: repeat(4, 11px); gap: 2px; flex: none; }
+.mini span { width: 11px; height: 11px; border: 1px solid var(--se-black); background: var(--se-white); }
+.mini span.on { background: var(--se-orange); }

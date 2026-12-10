@@ -1,6 +1,6 @@
 # Bullshit-Bingo
 
-Bingo für Meetings, für bis zu 10+ Personen gleichzeitig. Jeder Spieler meldet sich mit Namen an, mischt sein Board bis zum Start beliebig oft neu und hakt dann ab. Wer zuerst „Bingo!“ drückt, gewinnt, und alle sehen das Board des Siegers.
+Bingo für Meetings, für bis zu 10+ Personen gleichzeitig. Jeder Spieler meldet sich mit Namen an, mischt sein 4×4-Board bis zum Start beliebig oft neu und hakt dann ab. Alle sehen live als Mini-Boards, wie viele Felder die anderen schon haben (nur die Positionen, nicht die Begriffe). Wer zuerst „Bingo!“ drückt, gewinnt, und alle sehen das Board des Siegers.
 
 Technik: statische Seite (GitHub Pages) + Firebase Realtime Database mit anonymer Anmeldung. Ohne Firebase-Konfiguration läuft die Seite im **Demo-Modus** (nur ein Browser, mehrere Tabs = mehrere Spieler).
 
@@ -34,13 +34,13 @@ Die Werte in `firebase-config.js` sind nicht geheim (sie stehen bei jeder Fireba
 ## Spielablauf
 
 1. **Spielleitung:** `https://nikejkum.github.io/bullshit-bingo/?host` öffnen, Spielcode (z. B. `HOLZ26`) und ein Passwort wählen. Der Link, der sich dann öffnet (`?g=HOLZ26&host=…`), ist dein Spielleiter-Zugang – als Lesezeichen speichern, nicht weitergeben.
-2. Im Spielleiter-Bereich: Wortliste anpassen (ein Begriff pro Zeile, mind. 24), Regel wählen (Reihe/Spalte/Diagonale oder ganzes Board), Startzeit setzen oder später „Jetzt starten“.
+2. Im Spielleiter-Bereich: Wortliste anpassen (ein Begriff pro Zeile, mind. 16, besser 40+), Regel wählen (Reihe/Spalte/Diagonale oder ganzes Board), Startzeit setzen oder später „Jetzt starten“.
 3. **Mitspieler** bekommen den Link `https://nikejkum.github.io/bullshit-bingo/?g=HOLZ26`, geben ihren Namen ein und können bis zum Start neu mischen und Wörter vorschlagen. Vorschläge erscheinen bei der Spielleitung zum Übernehmen oder Ablehnen.
 4. Zur Startzeit werden die Boards eingefroren (auch serverseitig durch die Regeln). Wer eine Linie voll hat, sieht den Knopf „Bingo!“. Der erste Druck gewinnt.
 5. „Neue Runde“ setzt Sieger, Boards und Startzeit zurück, die Spieler bleiben angemeldet. „Spiel endgültig löschen“ entfernt nach dem Meeting alle Namen und Daten.
 
-Die Spielleitung kann auch selbst mitspielen („Selbst mitspielen“ öffnet einen neuen Tab). Im Spielleiter-Bereich werden keine fremden Boards angezeigt.
+Die Spielleitung kann auch selbst mitspielen („Selbst mitspielen“ öffnet einen neuen Tab). Im Spielleiter-Bereich werden keine fremden Begriffe angezeigt, nur der Fortschritt wie bei allen anderen.
 
 ## Datenschutz
 
-Gespeichert werden nur: der eingegebene Name, das Board, die abgehakten Felder und Wortvorschläge. Keine E-Mail, kein Konto. Die Seite ist für Suchmaschinen gesperrt (`noindex`), aber für jeden mit Link erreichbar; mitspielen kann nur, wer den Spielcode kennt. Nach dem Meeting das Spiel löschen.
+Gespeichert werden nur: der eingegebene Name, das Board, die abgehakten Felder und Wortvorschläge. Die Begriffe eines Boards kann nur der Spieler selbst lesen (bis jemand gewinnt); die abgehakten Positionen sehen alle. Keine E-Mail, kein Konto. Die Seite ist für Suchmaschinen gesperrt (`noindex`), aber für jeden mit Link erreichbar; mitspielen kann nur, wer den Spielcode kennt. Nach dem Meeting das Spiel löschen.
