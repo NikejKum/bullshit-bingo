@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <header class="top">
@@ -70,7 +70,7 @@
     <section id="view-join" data-view class="hidden">
       <div class="panel narrow">
         <h2>Welcome</h2>
-        <p>What name should the others see? Then you get your own board.</p>
+        <p>What name should the others see? Your real name or any made-up alias – playing anonymously is perfectly fine. Then you get your own board.</p>
         <form id="form-join" class="row">
           <label class="sr-only" for="input-name">Your name</label>
           <input id="input-name" maxlength="30" required placeholder="Your name" autocomplete="nickname">
@@ -88,6 +88,7 @@
         </div>
         <div class="row wrap">
           <button id="btn-shuffle" class="btn hidden" type="button">⟳ Shuffle my board</button>
+          <button id="btn-certificate" class="btn orange hidden" type="button">Download certificate</button>
           <button id="btn-show-winner" class="btn secondary hidden" type="button">Show winning board</button>
         </div>
       </div>
@@ -249,6 +250,7 @@
       <p id="winner-time" class="small"></p>
       <div id="winner-board" class="board"></div>
       <div class="actions">
+        <button id="btn-certificate-ov" class="btn orange hidden" type="button">Download my certificate</button>
         <button id="btn-close-winner" class="btn" type="button">Close</button>
       </div>
     </div>
@@ -256,6 +258,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import { createBackend } from './backend.js?v=7';
-import { DEFAULT_WORDS } from './words.js?v=7';
+import { createBackend } from './backend.js?v=8';
+import { DEFAULT_WORDS } from './words.js?v=8';
 
 const MAX_WORD = 40;
 const LINE_BONUS = 2;
@@ -304,6 +304,7 @@ function renderGame() {
   }
   $('btn-shuffle').classList.toggle('hidden', ph !== 'lobby' || !Array.isArray(cells));
   $('btn-show-winner').classList.toggle('hidden', !(S.winner && S.closedWinner === winnerKey()));
+  $('btn-certificate').classList.toggle('hidden', !S.winner);
 
   renderFactCheck($('fact-check'), $('fact-check-body'));
 
@@ -387,6 +388,7 @@ function renderWinner() {
     ? `Game ended by the host at ${fmtTime(w.at)} – highest score wins.${w.shared ? ' It\'s a tie! Board shown: ' + w.boardOf + '.' : ''} Framed fields are full lines (+${LINE_BONUS} each).`
     : `Called at ${fmtTime(w.at)}. The framed fields are the winning line.`;
   renderBoard($('winner-board'), w.cells || [], marksSet(w.marks), { highlight: w.line });
+  $('btn-certificate-ov').classList.toggle('hidden', !!S.hostSecret || !S.roster?.[S.uid]);
   if (wasHidden) $('btn-close-winner').focus();
 }
 
@@ -419,7 +421,7 @@ function verifyAll(transcript) {
     const set = marksSet(S.progress?.[id]);
     const ok = new Set([...set].filter((i) => i < cells.length && said(cells[i])));
     const busted = [...set].filter((i) => i < cells.length && !ok.has(i)).map((i) => cells[i]);
-    rows.push({ name: p.name, claimed: scoreOf(set, n).points, verified: scoreOf(ok, n).points, ticked: set.size, confirmed: ok.size, busted });
+    rows.push({ uid: id, name: p.name, claimed: scoreOf(set, n).points, verified: scoreOf(ok, n).points, ticked: set.size, confirmed: ok.size, busted });
   }
   rows.sort((a, b) => b.verified - a.verified || b.confirmed - a.confirmed);
   const best = rows.length ? rows[0].verified : 0;
@@ -457,6 +459,163 @@ async function runVerify() {
   S.lastCheck = verifyAll(t);
   $('verify-result').replaceChildren(el('h3', { text: 'Result (only you see this so far)' }), ...factCheckNodes(S.lastCheck));
   $('btn-publish-verify').classList.remove('hidden');
+}
+
+
+// ---------- Teilnahmezertifikat ----------
+function finalRanking() {
+  const n = size();
+  const v = S.verification;
+  let rows;
+  if (v) {
+    const vr = Array.isArray(v.rows) ? v.rows : Object.values(v.rows || {});
+    rows = vr.map((r) => ({ uid: r.uid, name: r.name, points: r.verified, fields: r.confirmed, lines: null, checked: true, ticked: r.ticked, confirmed: r.confirmed }));
+    // Spieler ohne Board/Häkchen tauchen im Faktencheck nicht auf
+    for (const [id, p] of Object.entries(S.roster || {})) if (!rows.some((r) => r.uid === id)) rows.push({ uid: id, name: p.name, points: 0, fields: 0, lines: 0, checked: true, ticked: 0, confirmed: 0 });
+  } else {
+    rows = Object.entries(S.roster || {}).map(([id, p]) => {
+      const sc = scoreOf(marksSet(S.progress?.[id]), n);
+      return { uid: id, name: p.name, points: sc.points, fields: sc.fields, lines: sc.lines, checked: false };
+    });
+  }
+  const bingoUid = !v && S.winner?.reason === 'bingo' ? S.winner.uid : null;
+  rows.sort((a, b) => (b.uid === bingoUid) - (a.uid === bingoUid) || b.points - a.points);
+  let place = 0, prev = null;
+  rows.forEach((r, i) => {
+    const key = r.uid === bingoUid ? 'bingo' : r.points;
+    if (key !== prev) { place = i + 1; prev = key; }
+    r.place = place;
+  });
+  return rows;
+}
+const ordinal = (k) => k + (k % 100 >= 11 && k % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th'));
+function rankTitle(r, total) {
+  if (r.points === 0) return 'Chief Officer of Genuine Attention – actually listened to the content. Respect.';
+  if (r.place === 1) return 'Undisputed Champion of Corporate Vocabulary';
+  if (r.place === 2) return 'Senior Vice President of Buzzword Detection';
+  if (r.place === 3) return 'Certified Synergy Specialist (with a strong mindset)';
+  if (r.place === total) return 'Lead Architect of Deep Focus – too busy listening to tick boxes';
+  return 'Associate Director of Strategic Listening';
+}
+let jsPdfPromise = null;
+function loadJsPdf() {
+  if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (!jsPdfPromise) jsPdfPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = './jspdf.umd.min.js';
+    sc.onload = () => (window.jspdf?.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error('jsPDF missing')));
+    sc.onerror = () => { jsPdfPromise = null; reject(new Error('jsPDF could not be loaded')); };
+    document.head.append(sc);
+  });
+  return jsPdfPromise;
+}
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(' '); const lines = []; let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+async function drawCertificate(me, rows) {
+  const total = rows.length;
+  const MM = 8; // px pro mm (A4 quer: 2376 x 1680 px)
+  const W = 297 * MM, H = 210 * MM;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  try { await Promise.all(['400', '600', '700'].map((w) => document.fonts.load(`${w} 40px Poppins`))); } catch { /* Ersatzschrift */ }
+  const F = (w, mm, italic = false) => `${italic ? 'italic ' : ''}${w} ${mm * MM}px Poppins, Arial, sans-serif`;
+  const T = (txt, x, y, font, color = '#000', align = 'left') => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(txt, x * MM, y * MM); };
+  const fit = (txt, maxMm, font) => { ctx.font = font; if (ctx.measureText(txt).width <= maxMm * MM) return txt; let t = txt; while (t.length > 1 && ctx.measureText(t + '…').width > maxMm * MM) t = t.slice(0, -1); return t + '…'; };
+  const LEFT = 20, LW = 158; // linke Spalte 20–178 mm
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  // Kopfband
+  ctx.fillStyle = '#FF9408'; ctx.fillRect(0, 0, W, 30 * MM);
+  T('Bullshit Bingo', LEFT, 20.5, F(600, 13));
+  T('CERTIFICATE OF PARTICIPATION', 277, 18.5, F(700, 4.6), '#000', 'right');
+  // Einleitung
+  const title = S.meta?.title && !/^bullshit[- ]bingo$/i.test(S.meta.title) ? S.meta.title : '';
+  const date = new Date(S.winner?.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  T('This is to certify that', LEFT, 46, F(400, 5.6));
+  let nameMm = 19; ctx.font = F(600, nameMm);
+  while (ctx.measureText(me.name).width > LW * MM && nameMm > 9) { nameMm -= 1; ctx.font = F(600, nameMm); }
+  T(me.name, LEFT, 51 + nameMm * 0.95, F(600, nameMm));
+  ctx.fillStyle = '#FF9408'; ctx.fillRect(LEFT * MM, (56 + nameMm) * MM, 50 * MM, 2 * MM);
+  const intro = `has bravely survived ${title ? '“' + title + '”' : 'the meeting'} on ${date}, kept a straight face throughout and listened very, very carefully – spotting buzzwords where others only heard words.`;
+  let y = 67 + nameMm;
+  ctx.font = F(400, 4.8);
+  for (const l of wrapLines(ctx, intro, LW * MM)) { T(l, LEFT, y, F(400, 4.8)); y += 6.8; }
+  // Platzierung
+  const boxTop = Math.max(y + 3, 112);
+  ctx.fillStyle = '#000'; ctx.fillRect(LEFT * MM, boxTop * MM, 56 * MM, 42 * MM);
+  T('YOUR PLACE', LEFT + 6, boxTop + 9, F(700, 3.6), '#FFFFFF');
+  T(ordinal(me.place), LEFT + 6, boxTop + 28, F(700, 18), '#FFFFFF');
+  T(`of ${total} player${total === 1 ? '' : 's'}`, LEFT + 6, boxTop + 36.5, F(400, 4.2), '#FFFFFF');
+  const tx = LEFT + 62, tw = LW - 62;
+  let ty = boxTop + 6;
+  ctx.font = F(700, 5.6);
+  for (const l of wrapLines(ctx, rankTitle(me, total), tw * MM)) { T(l, tx, ty + 1, F(700, 5.6)); ty += 7.2; }
+  ty += 1.5;
+  const stats = me.checked
+    ? `${me.points} verified points · ${me.confirmed} of ${me.ticked} ticks confirmed by the transcript`
+    : `${me.points} points · ${me.fields} buzzword${me.fields === 1 ? '' : 's'} spotted` + (me.lines ? ` · ${me.lines} full line${me.lines === 1 ? '' : 's'}` : '');
+  ctx.font = F(400, 4.1);
+  for (const l of wrapLines(ctx, stats, tw * MM)) { T(l, tx, ty, F(400, 4.1)); ty += 5.6; }
+  const note = me.checked
+    ? (me.confirmed < me.ticked ? 'Some ticks vanished in the transcript. We call it creative listening.' : 'Every single tick survived the fact check. Suspiciously honest.')
+    : (me.place === 1 ? 'Winner. Please remain humble until at least the next meeting.' : 'Not first – but nobody can take this certificate away from you.');
+  ctx.font = F(600, 4, true);
+  for (const l of wrapLines(ctx, note, tw * MM)) { T(l, tx, ty + 0.5, F(600, 4, true)); ty += 5.4; }
+  // Endstand (rechte Spalte)
+  const PX = 188, PW = 89, PY = 40;
+  const maxRows = 16;
+  const lineH = Math.min(6.2, 104 / Math.min(total, maxRows));
+  const PH = Math.min(128, 26 + Math.min(total, maxRows) * lineH + (total > maxRows ? 6 : 0));
+  ctx.fillStyle = '#F9F4EA'; ctx.fillRect(PX * MM, PY * MM, PW * MM, PH * MM);
+  T('FINAL STANDINGS', PX + 6, PY + 9, F(700, 4));
+  T(me.checked ? 'fact-checked against the transcript' : `when the game ended · ${date}`, PX + 6, PY + 14.5, F(400, 3.2));
+  const fs = Math.min(4.1, lineH * 0.66);
+  let ly = PY + 22;
+  rows.slice(0, maxRows).forEach((r) => {
+    const mine = r.uid === me.uid;
+    if (mine) { ctx.fillStyle = '#FF9408'; ctx.fillRect((PX + 3) * MM, (ly - lineH * 0.72) * MM, (PW - 6) * MM, lineH * MM); }
+    const fw = mine ? 700 : 400;
+    T(ordinal(r.place), PX + 6, ly, F(700, fs));
+    T(fit(r.name, PW - 40, F(fw, fs)), PX + 20, ly, F(fw, fs));
+    T(`${r.points} ${r.points === 1 ? 'pt' : 'pts'}`, PX + PW - 6, ly, F(fw, fs), '#000', 'right');
+    ly += lineH;
+  });
+  if (total > maxRows) T(`+ ${total - maxRows} more`, PX + 6, ly, F(400, 3.4));
+  // Abschluss
+  ctx.fillStyle = '#000'; ctx.fillRect(LEFT * MM, 176 * MM, 257 * MM, 0.5 * MM);
+  T('With kind regards,', LEFT, 187, F(400, 5.4));
+  T('your Bullshit Bingo Team', LEFT, 196, F(700, 6.4));
+  const fine = ['Valid until the next all-hands. Non-transferable.', 'Not redeemable for salary increases or extra holidays.', '100 % renewable buzzwords.'];
+  fine.forEach((l, i) => T(l, 277, 186 + i * 4.8, F(400, 3.4), '#000', 'right'));
+  return cv;
+}
+async function downloadCertificate() {
+  const rows = finalRanking();
+  const me = rows.find((r) => r.uid === S.uid);
+  if (!me) return toast('Only players who joined this round get a certificate.');
+  const btns = [$('btn-certificate'), $('btn-certificate-ov')];
+  btns.forEach((b) => { b.disabled = true; });
+  try {
+    const cv = await drawCertificate(me, rows);
+    const safe = me.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-') || 'Player';
+    try {
+      const jsPDF = await loadJsPdf();
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+      pdf.save(`Bullshit-Bingo-Certificate-${safe}.pdf`);
+    } catch {
+      const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = `Bullshit-Bingo-Certificate-${safe}.png`; a.click();
+      toast('PDF not available – downloaded as an image instead.');
+    }
+  } catch (e) {
+    toast('Could not create the certificate: ' + errText(e));
+  } finally { btns.forEach((b) => { b.disabled = false; }); }
 }
 
 // ---------- Spielleitung ----------
@@ -626,6 +785,8 @@ function wireStatic() {
     catch (err) { toast('Shuffling is no longer possible: ' + errText(err)); }
   });
   $('btn-bingo').addEventListener('click', claimBingo);
+  $('btn-certificate').addEventListener('click', downloadCertificate);
+  $('btn-certificate-ov').addEventListener('click', downloadCertificate);
   $('form-suggest').addEventListener('submit', async (e) => {
     e.preventDefault();
     const t = cleanWord($('input-suggest').value);
