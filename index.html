@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header class="top">
@@ -123,7 +123,7 @@
               <li>Until the start you can shuffle your board as often as you like (button at the top).</li>
               <li>At the start your board is locked. From then on, tick what you hear in the meeting.</li>
               <li id="rule-text">Bingo means a full row, column or diagonal.</li>
-              <li>Everyone sees live how many fields the others have. Whoever presses “Bingo!” first wins, and everyone then sees the winning board.</li>
+              <li>Everyone sees the live scoreboard. Whoever presses “Bingo!” first wins, and everyone then sees the winning board.</li>
             </ul>
           </div>
         </aside>
@@ -147,6 +147,7 @@
             </div>
             <div class="row wrap">
               <button id="btn-start-now" class="btn orange" type="button">Start now</button>
+              <button id="btn-end-game" class="btn" type="button">End game – top score wins</button>
               <button id="btn-reshuffle-all" class="btn secondary" type="button">Reshuffle all boards</button>
               <button id="btn-new-round" class="btn" type="button">New round</button>
             </div>
@@ -169,6 +170,12 @@
           <form id="form-settings" class="stack">
             <label>Title
               <input id="set-title" maxlength="60">
+            </label>
+            <label>Board size (only before the start)
+              <select id="set-size">
+                <option value="4">4 × 4 (16 terms)</option>
+                <option value="5">5 × 5 (25 terms)</option>
+              </select>
             </label>
             <label>When is it Bingo?
               <select id="set-rule">
@@ -214,7 +221,7 @@
   <!-- Sieger -->
   <div id="winner-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winner-name">
     <div class="card">
-      <p class="kicker">Bingo!</p>
+      <p id="winner-kicker" class="kicker">Bingo!</p>
       <h2 id="winner-name"></h2>
       <p id="winner-time" class="small"></p>
       <div id="winner-board" class="board"></div>
@@ -226,6 +233,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

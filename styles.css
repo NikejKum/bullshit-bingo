@@ -140,3 +140,11 @@ ul.progress li.me .pname { font-weight: 700; }
 .mini { display: grid; grid-template-columns: repeat(4, 11px); gap: 2px; flex: none; }
 .mini span { width: 11px; height: 11px; border: 1px solid var(--se-black); background: var(--se-white); }
 .mini span.on { background: var(--se-orange); }
+
+/* Punkte und 5x5 */
+.pts { margin-left: auto; font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.pts small { font-weight: 400; font-size: .75rem; }
+ul.progress li.prog .btns { margin-left: 8px; }
+.mini span.s5 { width: 9px; height: 9px; }
+.board.b5 { gap: 6px; }
+.board.b5 .cell { font-size: clamp(.6rem, 2.6vw, .95rem); }
