@@ -148,3 +148,10 @@ ul.progress li.prog .btns { margin-left: 8px; }
 .mini span.s5 { width: 9px; height: 9px; }
 .board.b5 { gap: 6px; }
 .board.b5 .cell { font-size: clamp(.6rem, 2.6vw, .95rem); }
+
+/* Faktencheck */
+.panel.fact { background: var(--se-white); border: 3px solid var(--se-black); }
+.fc-lead { font-weight: 700; margin: 4px 0 8px; }
+ul.fc li { align-items: flex-start; }
+#verify-result h3, #host-fact-published h3 { margin-top: 16px; }
+label.btn { position: relative; }

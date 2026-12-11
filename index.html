@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <header class="top">
@@ -102,6 +102,11 @@
         </div>
 
         <aside>
+          <div id="fact-check" class="panel fact hidden" aria-live="polite">
+            <h3>Fact check</h3>
+            <p class="small">The host checked every ticked field against the call transcript.</p>
+            <div id="fact-check-body"></div>
+          </div>
           <div class="panel">
             <h3>Suggest a term</h3>
             <p class="small">Suggestions go to the host and are added to the word list once approved. Before the start you can then shuffle your board again.</p>
@@ -193,6 +198,24 @@
         </div>
 
         <div class="panel span2">
+          <h2>Fact check with the call transcript</h2>
+          <p class="small">After the meeting, get the transcript (in Teams: open the meeting recap → Transcript → Download). Paste its text here or load a .txt / .vtt file; for a Word file, open it and copy all text. Every ticked field of every player is checked against it. The transcript itself is never saved – only the result, once you publish it.</p>
+          <label class="sr-only" for="transcript">Transcript</label>
+          <textarea id="transcript" rows="6" spellcheck="false" placeholder="Paste the transcript here …"></textarea>
+          <div class="row wrap" style="margin-top: 8px">
+            <label class="btn secondary">Load .txt / .vtt file<input id="transcript-file" type="file" accept=".txt,.vtt,text/plain,text/vtt" class="sr-only"></label>
+            <button id="btn-verify" class="btn" type="button">Check all boards</button>
+            <button id="btn-publish-verify" class="btn orange hidden" type="button">Show result to everyone</button>
+            <button id="btn-clear-verify" class="btn secondary hidden" type="button">Remove published result</button>
+          </div>
+          <div id="verify-result"></div>
+          <div id="host-fact-published" class="hidden">
+            <h3>Published result</h3>
+            <div id="host-fact-published-body"></div>
+          </div>
+        </div>
+
+        <div class="panel span2">
           <h2>Suggestions from players</h2>
           <ul id="host-suggestions" class="plain list"></ul>
           <button id="btn-approve-all" class="btn secondary hidden" type="button">Accept all</button>
@@ -233,6 +256,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

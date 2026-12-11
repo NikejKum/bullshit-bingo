@@ -53,6 +53,9 @@
             }
           }
         },
+        "verification": {
+          ".read": "auth != null"
+        },
         "winner": {
           ".read": "auth != null",
           ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && (root.child('games/' + $code + '/meta/status').val() === 'running' || (root.child('games/' + $code + '/meta/startAt').isNumber() && root.child('games/' + $code + '/meta/startAt').val() <= now))"

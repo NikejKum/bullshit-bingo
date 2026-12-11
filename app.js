@@ -1,5 +1,5 @@
-import { createBackend } from './backend.js?v=6';
-import { DEFAULT_WORDS } from './words.js?v=6';
+import { createBackend } from './backend.js?v=7';
+import { DEFAULT_WORDS } from './words.js?v=7';
 
 const MAX_WORD = 40;
 const LINE_BONUS = 2;
@@ -22,7 +22,7 @@ const params = new URLSearchParams(location.search);
 
 const S = {
   be: null, uid: null, code: null, hostSecret: null,
-  meta: undefined, words: undefined, roster: undefined, suggestions: {}, board: undefined, boards: {}, progress: {}, winner: undefined,
+  meta: undefined, words: undefined, roster: undefined, suggestions: {}, board: undefined, boards: {}, progress: {}, winner: undefined, verification: null, lastCheck: null,
   generating: false, closedWinner: null, lastPhase: null, lastWinnerKey: null,
 };
 const G = () => `games/${S.code}`;
@@ -210,6 +210,7 @@ function subscribeAll() {
   sub(`${G()}/suggestions`, (v) => { S.suggestions = v || {}; update(); });
   sub(`${G()}/winner`, (v) => { S.winner = v; update(); });
   sub(`${G()}/progress`, (v) => { S.progress = v || {}; update(); });
+  sub(`${G()}/verification`, (v) => { S.verification = v; update(); });
   if (S.hostSecret) sub(`${G()}/boards`, (v) => { S.boards = v || {}; update(); });
   else sub(`${G()}/boards/${S.uid}`, (v) => { S.board = v; update(); });
 }
@@ -304,6 +305,8 @@ function renderGame() {
   $('btn-shuffle').classList.toggle('hidden', ph !== 'lobby' || !Array.isArray(cells));
   $('btn-show-winner').classList.toggle('hidden', !(S.winner && S.closedWinner === winnerKey()));
 
+  renderFactCheck($('fact-check'), $('fact-check-body'));
+
   // Spielstand aller Mitspieler
   $('players-title').textContent = `Scoreboard (${Object.keys(S.roster || {}).length})`;
   $('players').replaceChildren(...progressItems(false));
@@ -387,6 +390,75 @@ function renderWinner() {
   if (wasHidden) $('btn-close-winner').focus();
 }
 
+
+// ---------- Faktencheck mit dem Transkript ----------
+function normText(t) {
+  return (t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[’‘`´]/g, "'").replace(/<[^>]*>/g, ' ').replace(/[^a-z0-9'\s-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const reEsc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function termPattern(term) {
+  const words = normText(term).split(/[\s-]+/).filter(Boolean);
+  if (!words.length) return null;
+  // kleine Toleranz: Mehrzahl-Endungen (synergy/synergies sind getrennte Begriffe, "fruit"→"fruits" passt)
+  const body = words.map((w) => reEsc(w) + (w.length > 3 ? "(?:s|es|'s)?" : '')).join('[\\s-]+');
+  return new RegExp(`(?:^|[^a-z0-9'])${body}(?=$|[^a-z0-9'])`);
+}
+function verifyAll(transcript) {
+  const text = ' ' + normText(transcript) + ' ';
+  const cache = {};
+  const said = (term) => {
+    if (!(term in cache)) { const re = termPattern(term); cache[term] = !!(re && re.test(text)); }
+    return cache[term];
+  };
+  const rows = [];
+  for (const [id, p] of Object.entries(S.roster || {})) {
+    const cells = S.boards?.[id]?.cells;
+    if (!Array.isArray(cells)) continue;
+    const n = sideOf(cells.length);
+    const set = marksSet(S.progress?.[id]);
+    const ok = new Set([...set].filter((i) => i < cells.length && said(cells[i])));
+    const busted = [...set].filter((i) => i < cells.length && !ok.has(i)).map((i) => cells[i]);
+    rows.push({ name: p.name, claimed: scoreOf(set, n).points, verified: scoreOf(ok, n).points, ticked: set.size, confirmed: ok.size, busted });
+  }
+  rows.sort((a, b) => b.verified - a.verified || b.confirmed - a.confirmed);
+  const best = rows.length ? rows[0].verified : 0;
+  const top = rows.filter((r) => r.verified === best && best > 0).map((r) => r.name);
+  return { at: S.be.now(), rows, top, best, words: text.split(' ').length };
+}
+function renderFactCheck(panel, body) {
+  const v = S.verification;
+  panel.classList.toggle('hidden', !v);
+  if (!v) return;
+  body.replaceChildren(...factCheckNodes(v));
+}
+function factCheckNodes(v) {
+  const rows = Array.isArray(v.rows) ? v.rows : Object.values(v.rows || {});
+  const top = Array.isArray(v.top) ? v.top : Object.values(v.top || {});
+  const nodes = [];
+  nodes.push(el('p', { class: 'fc-lead', text: top.length
+    ? `Verified winner: ${top.join(' & ')} with ${v.best} points.`
+    : 'Nobody has a single verified field. Impressive.' }));
+  const ul = el('ul', { class: 'plain list fc' });
+  for (const r of rows) {
+    const busted = Array.isArray(r.busted) ? r.busted : Object.values(r.busted || {});
+    const tag = !r.ticked ? 'Nothing ticked' : (busted.length ? `Busted: ${busted.map((b) => `“${b}”`).join(', ')}` : 'All ticks confirmed');
+    ul.append(el('li', {},
+      el('span', { class: 'who' }, el('span', { class: 'pname', text: r.name }), el('span', { class: 'meta', text: `${r.confirmed}/${r.ticked} ticks confirmed · ${tag}` })),
+      el('span', { class: 'pts', text: `${r.verified}` }, el('small', { text: r.verified !== r.claimed ? ` pts (claimed ${r.claimed})` : ' pts' }))));
+  }
+  nodes.push(ul);
+  return nodes;
+}
+async function runVerify() {
+  const t = $('transcript').value;
+  if (normText(t).length < 20) return toast('Please paste the transcript or load a file first.');
+  if (!Object.keys(S.boards || {}).length) return toast('There are no boards to check.');
+  S.lastCheck = verifyAll(t);
+  $('verify-result').replaceChildren(el('h3', { text: 'Result (only you see this so far)' }), ...factCheckNodes(S.lastCheck));
+  $('btn-publish-verify').classList.remove('hidden');
+}
+
 // ---------- Spielleitung ----------
 const dirty = { words: false, settings: false, start: false };
 
@@ -445,6 +517,10 @@ function renderHost() {
       el('button', { class: 'btn secondary', type: 'button', text: 'Reject', onclick: () => rejectSugg(sid) })),
   )) : [el('li', { text: 'No open suggestions.' })]));
   $('btn-approve-all').classList.toggle('hidden', sugg.length < 2);
+
+  // Faktencheck
+  renderFactCheck($('host-fact-published'), $('host-fact-published-body'));
+  $('btn-clear-verify').classList.toggle('hidden', !S.verification);
 
   // Wörter
   if (!dirty.words) $('words-text').value = wordsArr().join('\n');
@@ -582,6 +658,19 @@ function wireStatic() {
     hostUpdate({ [`${G()}/meta/status`]: 'running', [`${G()}/meta/startAt`]: S.be.now() }, 'The game is on.');
   });
   $('btn-end-game').addEventListener('click', endGameByScore);
+  $('btn-verify').addEventListener('click', runVerify);
+  $('transcript-file').addEventListener('change', (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    if (/\.docx?$/i.test(f.name)) { toast('Word files can’t be read here – open it, copy all text and paste it in.'); e.target.value = ''; return; }
+    const r = new FileReader();
+    r.onload = () => { $('transcript').value = String(r.result || ''); toast(`Loaded ${f.name}.`); };
+    r.readAsText(f); e.target.value = '';
+  });
+  $('btn-publish-verify').addEventListener('click', async () => {
+    if (!S.lastCheck) return;
+    if (await hostUpdate({ [`${G()}/verification`]: S.lastCheck }, 'Fact check is now visible to everyone.')) $('btn-publish-verify').classList.add('hidden');
+  });
+  $('btn-clear-verify').addEventListener('click', () => hostUpdate({ [`${G()}/verification`]: null }, 'Fact check removed.'));
   $('btn-reshuffle-all').addEventListener('click', () => {
     if (!confirm('Reshuffle all boards?')) return;
     hostUpdate({ [`${G()}/boards`]: null, [`${G()}/progress`]: null }, 'All boards are being reshuffled.');
@@ -591,7 +680,7 @@ function wireStatic() {
     S.closedWinner = null; dirty.start = false;
     hostUpdate({
       [`${G()}/meta/status`]: 'lobby', [`${G()}/meta/startAt`]: null,
-      [`${G()}/boards`]: null, [`${G()}/progress`]: null, [`${G()}/winner`]: null,
+      [`${G()}/boards`]: null, [`${G()}/progress`]: null, [`${G()}/winner`]: null, [`${G()}/verification`]: null,
     }, 'New round: the lobby is open.');
   });
   $('btn-copy-link').addEventListener('click', async () => {
